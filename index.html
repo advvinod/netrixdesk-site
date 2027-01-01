@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetrixDesk — remote support for Windows, on your own terms</title>
+<meta name="description" content="A small Windows remote-desktop app for people who support other people's computers. Direct peer-to-peer, device-code trust, and every session limit enforced on the machine being viewed.">
+<meta property="og:title" content="NetrixDesk">
+<meta property="og:description" content="Remote support for Windows. Direct peer-to-peer, device-code trust, session limits enforced on the host.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2312141a'/><rect x='6' y='8' width='20' height='13' rx='2' fill='none' stroke='%234f8cff' stroke-width='2'/><rect x='13' y='22' width='6' height='2' fill='%233ecf8e'/></svg>">
+<style>
+  :root {
+    --bg: #12141a;
+    --card: #1a1d25;
+    --raise: #232838;
+    --ink: #e6e9f0;
+    --muted: #8b93a7;
+    --line: #2a2f3c;
+    --accent: #4f8cff;
+    --good: #3ecf8e;
+    --warn: #f0b429;
+    --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { width: min(1080px, calc(100% - 40px)); margin: 0 auto; }
+
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(18, 20, 26, .88);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .bar { display: flex; align-items: center; gap: 26px; height: 62px; }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; letter-spacing: .2px; color: var(--ink); }
+  .brand:hover { text-decoration: none; }
+  .mark { width: 26px; height: 26px; border-radius: 6px; background: var(--raise); border: 1px solid var(--line); display: grid; place-items: center; }
+  nav { display: flex; gap: 22px; margin-left: auto; }
+  nav a { color: var(--muted); font-size: 14.5px; }
+  nav a:hover { color: var(--ink); text-decoration: none; }
+  @media (max-width: 720px) { nav { display: none; } }
+
+  .btn {
+    display: inline-block; padding: 11px 20px; border-radius: 8px;
+    background: var(--accent); color: #06122b; font-weight: 600; font-size: 15px;
+    border: 1px solid var(--accent);
+  }
+  .btn:hover { text-decoration: none; filter: brightness(1.08); }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  .btn.ghost:hover { border-color: var(--accent); }
+  .btn.small { padding: 8px 15px; font-size: 14px; }
+
+  .hero { padding: 84px 0 66px; }
+  .eyebrow { color: var(--good); font-size: 13px; letter-spacing: 1.4px; text-transform: uppercase; font-weight: 600; }
+  h1 { font-size: clamp(30px, 5.2vw, 48px); line-height: 1.16; margin: 14px 0 0; letter-spacing: -.6px; }
+  .lede { color: var(--muted); font-size: clamp(16px, 2.2vw, 19px); max-width: 62ch; margin: 18px 0 0; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 30px; }
+  .fine { color: var(--muted); font-size: 13.5px; margin-top: 14px; }
+
+  section { padding: 58px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: clamp(22px, 3.2vw, 29px); margin: 0 0 8px; letter-spacing: -.3px; }
+  .sub { color: var(--muted); max-width: 66ch; margin: 0 0 30px; }
+
+  .steps { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 820px) { .steps { grid-template-columns: 1fr; } }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 11px; padding: 20px 20px 22px; }
+  .num { width: 26px; height: 26px; border-radius: 50%; background: var(--raise); color: var(--accent); display: grid; place-items: center; font-size: 13.5px; font-weight: 700; }
+  .step h3 { margin: 13px 0 6px; font-size: 16.5px; }
+  .step p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  code { font-family: "Cascadia Mono", ui-monospace, Consolas, monospace; font-size: .92em; background: var(--raise); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; color: #cdd6e8; }
+
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 620px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 11px; padding: 18px 18px 20px; }
+  .card h3 { margin: 0 0 6px; font-size: 15.5px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14.3px; }
+
+  .tier { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 780px) { .tier { grid-template-columns: 1fr; } }
+  .tier .card { padding-top: 16px; }
+  .tag { display: inline-block; font-size: 11.5px; letter-spacing: .8px; text-transform: uppercase; font-weight: 700; padding: 3px 9px; border-radius: 20px; margin-bottom: 12px; }
+  .tag.hard { background: rgba(62, 207, 142, .13); color: var(--good); border: 1px solid rgba(62, 207, 142, .35); }
+  .tag.soft { background: rgba(240, 180, 41, .12); color: var(--warn); border: 1px solid rgba(240, 180, 41, .32); }
+  ul.ticks { margin: 10px 0 0; padding: 0; list-style: none; }
+  ul.ticks li { position: relative; padding-left: 22px; margin: 7px 0; color: var(--muted); font-size: 14.3px; }
+  ul.ticks li::before { content: "✓"; position: absolute; left: 0; color: var(--good); font-size: 13px; }
+  ul.ticks.amber li::before { color: var(--warn); content: "•"; }
+
+  .dl { display: grid; gap: 20px; grid-template-columns: 1.25fr 1fr; align-items: start; }
+  @media (max-width: 780px) { .dl { grid-template-columns: 1fr; } }
+  .dlbox { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+  .spec { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+  .spec:last-of-type { border-bottom: 0; }
+  .spec span:first-child { color: var(--muted); }
+  .spec span:last-child { text-align: right; }
+
+  .price { text-align: center; padding: 46px 24px; }
+  .price .amount { font-size: 40px; font-weight: 700; letter-spacing: -1px; }
+  .price .was { color: var(--muted); font-size: 14.5px; margin-top: 6px; }
+
+  footer { border-top: 1px solid var(--line); padding: 34px 0 46px; color: var(--muted); font-size: 14px; }
+  .foot { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+  .foot .spacer { flex: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#top">
+      <span class="mark">
+        <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="2.5" width="18" height="11.5" rx="1.8" fill="none" stroke="#4f8cff" stroke-width="1.8"/><rect x="7.5" y="15.5" width="5" height="1.8" fill="#3ecf8e"/></svg>
+      </span>
+      NetrixDesk
+    </a>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#security">Security</a>
+      <a href="#limits">Good to know</a>
+      <a href="#pricing">Pricing</a>
+    </nav>
+    <a class="btn small" href="https://github.com/advvinod/netrixdesk-site/releases/download/v0.1.1/NetrixDesk-Setup-0.1.1.exe">Download</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <div class="wrap hero">
+    <div class="eyebrow">For Windows 10 and 11</div>
+    <h1>Remote support that keeps the decision on the&nbsp;client's desk.</h1>
+    <p class="lede">
+      You already know the password problem: share it once to fix a printer and that machine stays reachable
+      forever, from anywhere. NetrixDesk puts a second check behind it — the specific computer asking has to be
+      one the client has approved — and it puts every limit on what you can do once connected under <em>their</em> control.
+    </p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/advvinod/netrixdesk-site/releases/download/v0.1.1/NetrixDesk-Setup-0.1.1.exe">Download for Windows</a>
+      <a class="btn ghost" href="#how">See how a session works</a>
+    </div>
+    <p class="fine">No account, no email signup, no licence key. Installs per user, so it does not ask for administrator rights.</p>
+  </div>
+
+  <section id="how">
+    <div class="wrap">
+      <h2>How a session works</h2>
+      <p class="sub">Both sides run the same app. Whoever is being helped is the host; whoever helps is the viewer.</p>
+      <div class="steps">
+        <div class="step">
+          <div class="num">1</div>
+          <h3>Read out two things</h3>
+          <p>The host's screen shows a nine-digit ID and an access password, both large enough to dictate over the phone.</p>
+        </div>
+        <div class="step">
+          <div class="num">2</div>
+          <h3>Connect</h3>
+          <p>The viewer enters both. The password itself is never sent anywhere — only a one-time proof derived from it, which expires with the attempt.</p>
+        </div>
+        <div class="step">
+          <div class="num">3</div>
+          <h3>Trust the machine, once</h3>
+          <p>Each install has its own device code, shown as <code>7525-0fbb-e6e4-8775</code>. Accepting with “trust this device” means the next visit opens on its own.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>What it does differently</h2>
+      <p class="sub">Built for one job: someone competent fixing someone else's Windows PC.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>Machine-to-machine first</h3>
+          <p>The screen and your input go straight between the two computers. Only if the network refuses does traffic fall back to a relay.</p>
+        </div>
+        <div class="card">
+          <h3>A password is not enough</h3>
+          <p>Unattended access can require the caller's device code to be on an approved list. A leaked password alone stops being a skeleton key.</p>
+        </div>
+        <div class="card">
+          <h3>Requests run out</h3>
+          <p>An incoming request that nobody answers declines itself after a set time, instead of sitting open on a shared office machine.</p>
+        </div>
+        <div class="card">
+          <h3>Say it while the screen is live</h3>
+          <p>Both ends can type to each other during a session — “the blue one”, an OTP, a path worth pasting. It rides the same direct channel as the screen, and it opens and closes with the session.</p>
+        </div>
+        <div class="card">
+          <h3>The host sets the rules</h3>
+          <p>View-only, chat, clipboard in, clipboard out, watermark, block recording, idle auto-end — chosen on the machine being viewed.</p>
+        </div>
+        <div class="card">
+          <h3>Revocable in one click</h3>
+          <p>Every trusted device is listed with when it was last used, and can be removed without changing any password.</p>
+        </div>
+        <div class="card">
+          <h3>Nothing to sign up for</h3>
+          <p>No user accounts and no portal. The whole thing is one installer per machine and one address it phones home to.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="security">
+    <div class="wrap">
+      <h2>Security, stated honestly</h2>
+      <p class="sub">Two of these controls are genuinely hard to get around. Two are best-effort, and pretending otherwise would be a lie you get called out on.</p>
+      <div class="tier">
+        <div class="card">
+          <span class="tag hard">Enforced on the host</span>
+          <p style="color:var(--muted);font-size:14.3px;margin:0">Decided in the host app's own process, on the machine being controlled. A modified or hostile viewer cannot talk past these.</p>
+          <ul class="ticks">
+            <li>Access password never transits the server</li>
+            <li>Device-code check before any unattended session</li>
+            <li>Remote mouse and keyboard can be refused entirely</li>
+            <li>Clipboard can be blocked in either direction</li>
+            <li>Unanswered requests expire on the host's clock</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="tag soft">Best-effort on the viewer</span>
+          <p style="color:var(--muted);font-size:14.3px;margin:0">These shape the <em>viewer's own window</em>. They stop casual capture and leave a trace; they are not a defence against someone determined to record a screen.</p>
+          <ul class="ticks amber">
+            <li>Watermark with the viewer's name and the time</li>
+            <li>Window marked non-capturable by the OS</li>
+            <li>Idle sessions end on a timer</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="limits">
+    <div class="wrap">
+      <h2>Good to know before you deploy it</h2>
+      <p class="sub">The limits below are real, and it is cheaper for both of us if you read them here rather than discover them mid-call.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>Windows only</h3>
+          <p>Both ends. There is no macOS, Linux, phone or browser viewer, and none is promised.</p>
+        </div>
+        <div class="card">
+          <h3>Not past the secure desktop</h3>
+          <p>A User Account Control prompt, the login screen or a locked workstation will freeze the session. Normal application support is unaffected.</p>
+        </div>
+        <div class="card">
+          <h3>Windows will warn on first run</h3>
+          <p>The app is not yet code-signed, so SmartScreen says the publisher is unknown, and Windows Firewall asks once whether to allow networks. Choose <em>Allow</em>.</p>
+        </div>
+        <div class="card">
+          <h3>Chat is text, and it ends with the call</h3>
+          <p>There is no voice, and no inbox to fall back on. The transcript lives in the open window: reconnect and it is gone, nothing is saved to disk, and the session record counts messages instead of keeping what was said. If you need a written trail, use email.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <div class="wrap">
+      <h2>Pricing</h2>
+      <div class="dlbox price">
+        <div class="amount">Free</div>
+        <p class="was">Everything, every machine, while it is in beta. No feature is held back and no card is asked for.</p>
+        <p class="was" style="margin-top:14px">When paid plans arrive they will be announced here first.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="wrap">
+      <h2>Download</h2>
+      <div class="dl">
+        <div class="dlbox">
+          <h3 style="margin:0 0 14px;font-size:17px">NetrixDesk for Windows</h3>
+          <div class="spec"><span>Version</span><span>0.1.1</span></div>
+          <div class="spec"><span>File</span><span><code>NetrixDesk-Setup-0.1.1.exe</code></span></div>
+          <div class="spec"><span>Size</span><span>116 MB</span></div>
+          <div class="spec"><span>Requires</span><span>Windows 10 or 11, 64-bit</span></div>
+          <div class="spec"><span>Installs per user</span><span>no administrator rights</span></div>
+          <p style="margin:18px 0 0"><a class="btn" href="https://github.com/advvinod/netrixdesk-site/releases/download/v0.1.1/NetrixDesk-Setup-0.1.1.exe">Download for Windows</a></p>
+          <p class="fine">Install it on both machines. The one that needs help is the host.</p>
+        </div>
+        <div class="dlbox">
+          <h3 style="margin:0 0 10px;font-size:15.5px">Supporting a client right now?</h3>
+          <p style="color:var(--muted);font-size:14.4px;margin:0 0 12px">Send them the installer, have them read you the ID and password from their screen, and connect. The first time, accept the request manually — tick <em>trust this device</em> and you will not be asked again.</p>
+          <p style="color:var(--muted);font-size:14.4px;margin:0">If a session looks stuck at a UAC prompt or a login screen, that is the limitation above, not a fault in the connection.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <strong style="color:var(--ink)">NetrixDesk</strong>
+    <span>© 2026 All Rights Reserved</span>
+    <span>Developed by NATRAJ ASSOCIATE</span>
+    <span class="spacer"></span>
+    <a href="mailto:support@netrixdesk.co.in">support@netrixdesk.co.in</a>
+  </div>
+</footer>
+
+</body>
+</html>
